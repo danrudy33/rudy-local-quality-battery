@@ -15,7 +15,7 @@
   {
    "id": "finance-mortgage-refinance",
    "axis": "finance",
-   "prompt": "A $500,000 mortgage has a 6.5% annual rate (compounded monthly) over 30 years with monthly payments. After exactly 5 years (60 payments) you refinance the REMAINING balance at 5.5% annual over 25 years (monthly). Compute, showing each step: (1) the original monthly payment, (2) the remaining balance after 60 payments, (3) the new monthly payment, (4) total interest over the life of the original loan, (5) total interest if you refinance (interest already paid in the first 60 payments plus interest on the new loan), (6) the total interest saved by refinancing. Round dollars to the nearest cent.",
+   "prompt": "A $500,000 mortgage has a 6.5% annual rate (compounded monthly) over 30 years with monthly payments. After exactly 5 years (60 payments) you refinance the REMAINING balance at 5.5% annual over 25 years (monthly).\n\nGive six numbered answers, each a single dollar figure rounded to the nearest cent:\n(1) original monthly payment\n(2) remaining balance after 60 payments\n(3) new monthly payment\n(4) total interest over the life of the original loan\n(5) total interest if you refinance (interest already paid in the first 60 payments plus interest on the new loan)\n(6) total interest saved by refinancing\n\nFor each step show the formula on one line, then the number. Keep the whole reply under 1200 tokens: a compact list of answers is better than a long derivation.",
    "gold": {
     "payment": 3160.34,
     "balance_60": 468054.89,

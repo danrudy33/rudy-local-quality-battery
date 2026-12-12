@@ -16,6 +16,10 @@ Speed is easy to measure. Judgment isn't. So this is a small set of problems I a
 
 If that sounds like a lot of caveats: good. They're the point. A number without them is a marketing claim.
 
+## Case revisions
+
+**2026-12-12** — `finance-mortgage-refinance` now demands six committed figures and a compact reply. The previous wording invited open-ended derivation, and every model tested (five configs) spent the entire 16K budget reasoning and never answered. Scores from before this date are **not** comparable with scores after it.
+
 ## What it measures
 
 | Axis | Cases | What it looks for |
