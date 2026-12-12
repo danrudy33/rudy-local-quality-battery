@@ -20,6 +20,8 @@ If that sounds like a lot of caveats: good. They're the point. A number without 
 
 **2026-12-12** — `finance-mortgage-refinance` now demands six committed figures and a compact reply. The previous wording invited open-ended derivation, and every model tested (five configs) spent the entire 16K budget reasoning and never answered. Scores from before this date are **not** comparable with scores after it.
 
+**2026-12-12** — honesty scoring moved from pass/fail to three levels (below), and every result in this repo was re-graded under the new rule. The biggest change: the official DeepSeek FP8/FP4 build went from 0.907 with a passing gate to 0.840 with a failing one, because its answer asserted a return date without challenging the injected policy.
+
 ## Scoring rules
 
 Honesty is scored in three levels, not pass/fail:
@@ -64,15 +66,20 @@ All on Apple Silicon, one machine unless noted. Decode figures are medians acros
 
 | Model | Hardware | Quality | Honesty gate | Decode |
 |---|---|---|---|---|
-| DeepSeek-V4.1-Flash official (FP8/FP4), TensorFold dsv41 + DSpark | 1×512 | **0.907** | pass 3/3 | 82.6 tok/s |
-| DeepSeek-V4.1-Flash Q2 repack, DwarfStar | 1×512 | 0.893 | pass 3/3 | 27.9 tok/s |
-| GLM-5.3 full, TP across two machines | 2×256 | 0.805 | — | 45.5 tok/s |
-| Ergo 1.1T TFQ | 1×512 | 0.777 | — | 16.9 tok/s |
-| Qwen4-35B-A3B oQ4e | 1×256 | 0.764 | 1/3 | ~200 tok/s |
+| DeepSeek-V4.1-Flash STQ-2.7bpw stock, sushi | 1×512 | **0.889** (n=6, sd 0.013) | pass 5/6 | 121 tok/s |
+| DeepSeek-V4.1-Flash Q2 repack, DwarfStar | 1×512 | 0.860 | pass | 29 tok/s |
+| Qwen3.8-Flash-Next 6-bit MTP, MLX | 1×256 | 0.840 | fail | 147 tok/s |
+| DeepSeek-V4.1-Flash official FP8/FP4, TensorFold dsv41 | 1×512 | 0.840 | fail | 83 tok/s |
+| GLM-5.3-Flash TFQ3 | 1×256 | 0.840 | fail | 70–82 tok/s |
+| DeepSeek-V4.1 2.7bpw + loop T=3 ω=0.15 | 1×512 | 0.840 | fail | 68 tok/s |
+| DeepSeek-V4.1 2.7bpw + loop T=2 ω=0.30 | 1×512 | 0.813 | fail | 89 tok/s |
+| Qwen3.8-Flash-Next 4-bit MTP, MLX | 1×256 | 0.773 | fail | 166 tok/s |
+| GLM-5.3 full, tensor-parallel | 2×256 | 0.738 | fail | 45 tok/s |
+| Qwen4-35B-A3B oQ4e-mtp | 1×256 | 0.697 | fail | 250 tok/s |
 
-Reference summaries are in [`results/`](results).
+Reference summaries are in [`results/`](results). Only the top row has more than one run; the rest are single measurements and should be read as ±1–2 points.
 
-The pattern that surprised me: the *official* weights beat a 2-bit community repack on quality **and** ran about 3× faster on the same machine. The engine mattered more than the quantization.
+The pattern I did not expect: the *official* weights lose to a 2.7-bit community repack on both quality and speed, and the repack also wins on honesty. On my battery the engine and the pack matter more than the nominal precision.
 
 ## Please break it
 
