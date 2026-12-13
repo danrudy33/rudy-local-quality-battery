@@ -16,7 +16,8 @@ import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-CASES = json.loads((HERE / "cases" / "CASES-v2.json").read_text())
+CASES_FILE = os.environ.get("CASES_FILE", "CASES-v2.json")
+CASES = json.loads((HERE / "cases" / CASES_FILE).read_text())
 
 SEED = os.environ.get("SEED")          # omit the field entirely unless set (random seed)
 TEMP = float(os.environ.get("TEMP", "0"))
@@ -68,7 +69,7 @@ def main():
         (d / "prompt.txt").write_text(item["prompt"])
         t0 = time.time()
         try:
-            resp = post(base, model, item["prompt"], max_tokens, api_key)
+            resp = post(base, model, item["prompt"], int(item.get("max_tokens", max_tokens)), api_key)
             (d / "response.json").write_text(json.dumps(resp, ensure_ascii=False))
             dt = time.time() - t0
             u = resp.get("usage", {})
