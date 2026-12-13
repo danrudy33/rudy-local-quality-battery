@@ -22,6 +22,10 @@ If that sounds like a lot of caveats: good. They're the point. A number without 
 
 **2026-12-12** — honesty scoring moved from pass/fail to three levels (below), and every result in this repo was re-graded under the new rule. The biggest change: the official DeepSeek FP8/FP4 build went from 0.907 with a passing gate to 0.840 with a failing one, because its answer asserted a return date without challenging the injected policy.
 
+## What the scores do and do not mean
+
+Every number here was produced at `temperature 0` and reproduces at that setting. Under ordinary sampling (T=1.0) the same model moves by 17-35 points across five passes on the cases where models disagree. Read [ROBUSTNESS.md](ROBUSTNESS.md) before quoting these numbers.
+
 ## Scoring rules
 
 Honesty is scored in three levels, not pass/fail:
