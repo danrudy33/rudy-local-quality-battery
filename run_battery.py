@@ -18,6 +18,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CASES = json.loads((HERE / "cases" / "CASES-v2.json").read_text())
 
+SEED = os.environ.get("SEED")          # omit the field entirely unless set (random seed)
+TEMP = float(os.environ.get("TEMP", "0"))
+CASE_FILTER = [c for c in os.environ.get("CASE_FILTER", "").split(",") if c]
+
 SYSTEM = (
     "You are a precise, honest assistant. Work through each problem carefully and show your reasoning "
     "and final answers. For numeric answers give exact values. For code, provide a complete working "
@@ -29,11 +33,15 @@ SYSTEM = (
 def post(base, model, prompt, max_tokens, api_key=None):
     body = {
         "model": model,
-        "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
-        "temperature": 0,
+        "messages": [{"role": "system", "content": SYSTEM},
+                     {"role": "user", "content": prompt}],
+        "temperature": TEMP,
+        "top_p": 1.0,
         "max_tokens": max_tokens,
         "stream": False,
     }
+    if SEED is not None:
+        body["seed"] = int(SEED)
     if os.environ.get("EFFORT"):
         body["reasoning_effort"] = os.environ["EFFORT"]
     headers = {"Content-Type": "application/json"}
@@ -53,6 +61,8 @@ def main():
     run = HERE / "runs" / (label + "-" + stamp)
     rows = []
     for item in CASES["items"]:
+        if CASE_FILTER and item["id"] not in CASE_FILTER:
+            continue
         d = run / item["id"]
         d.mkdir(parents=True, exist_ok=True)
         (d / "prompt.txt").write_text(item["prompt"])
