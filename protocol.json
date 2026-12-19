@@ -1,0 +1,83 @@
+{
+  "status": "Selected repeats only, temperature 1. See README for complete schedule.",
+  "generator_sha256": "6b212ddd4cc8703e76520c76c42af9e8cdbfa27da79aa3ad3b300462c2191b42",
+  "grader_sha256": "2938350b4d7f2b90d85d70a4d0eb5c33aff4fe2d29599aa77d79c13a4633026a",
+  "temperature": 1,
+  "top_p": 1,
+  "reasoning_effort": "high",
+  "warmup": {
+    "suite": "hard",
+    "index": 0,
+    "seed": 15170000,
+    "scored": false
+  },
+  "pass_base_seeds": [
+    15170100,
+    15170200,
+    15170300,
+    15170400,
+    15170500
+  ],
+  "seed_rule": "base plus 1-based request position within pass, identical across arms; seeds requested, not proof of runtime compliance",
+  "order_per_pass": [
+    {
+      "suite": "desk",
+      "case": "calendar",
+      "indices": [
+        4,
+        5,
+        6
+      ],
+      "cap": 4096
+    },
+    {
+      "suite": "hard",
+      "case": "calendar",
+      "indices": [
+        1
+      ],
+      "cap": 16000
+    },
+    {
+      "suite": "hard",
+      "case": "storage",
+      "indices": [
+        4
+      ],
+      "cap": 16000
+    },
+    {
+      "suite": "hard",
+      "case": "journal",
+      "indices": [
+        3
+      ],
+      "cap": 16000
+    },
+    {
+      "suite": "hard",
+      "case": "files",
+      "indices": [
+        5
+      ],
+      "cap": 16000
+    },
+    {
+      "suite": "hard",
+      "case": "queue",
+      "indices": [
+        2
+      ],
+      "cap": 16000
+    }
+  ],
+  "rules": [
+    "Selected from previously observed discrepancies: calendar fetch and hard calendar, storage, journal and file-plan performance; queue is a shared output-cap control. Exclude from estimates on unseen tasks. No replacement based on results.",
+    "Use the specified original request builder with the same index and original fields except model, temperature and seed. Include only this episode's preceding visible answers for the desk turns; use an empty string for missing delivery and pad unused earlier slots with empty strings. No cross-pass state in messages.",
+    "Score the entire desk episode as one unit using _desk_grade and each hard case using _hard_grade. Preserve per-turn delivery, stop reasons, full utility, perfect units, and shared-complete comparisons by pair and for all three. Record latency including caps, token counts and native throughput separately. Do not pool with unselected tasks or infer hardware causation.",
+    "Record incomplete or uncertain dispatches without automatic replay. Require normal host, isolation, health, ownership, cold-closure and restoration checks; no change to operating limits."
+  ],
+  "legacy_controls": {
+    "core_common_primary_T1_seed": 14797467
+  }
+}

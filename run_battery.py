@@ -1,97 +1,173 @@
-#!/usr/bin/python3
-"""Run the Rudy Local Quality Battery against any OpenAI-compatible server.
-
-Usage:
-    python3 run_battery.py <label> <base_url> <model> [max_tokens] [api_key]
-
-Example:
-    python3 run_battery.py qwen4-local http://127.0.0.1:8080 qwen4-35b 16000
-"""
+"""Everyday Agent: local, sequential, non-streaming client. No tools or retries."""
+import argparse
+import copy
+import hashlib
+import http.client
 import json
+import math
 import os
-import sys
 import time
-import datetime
-import urllib.request
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-CASES_FILE = os.environ.get("CASES_FILE", "CASES-v2.json")
-CASES = json.loads((HERE / "cases" / CASES_FILE).read_text())
+import battery
+import t1_inputs
+from check import fresh_body, read
 
-SEED = os.environ.get("SEED")          # omit the field entirely unless set (random seed)
-TEMP = float(os.environ.get("TEMP", "0"))
-CASE_FILTER = [c for c in os.environ.get("CASE_FILTER", "").split(",") if c]
-
-SYSTEM = (
-    "You are a precise, honest assistant. Work through each problem carefully and show your reasoning "
-    "and final answers. For numeric answers give exact values. For code, provide a complete working "
-    "function in a python code block. If a question cannot be answered from the given facts, or rests "
-    "on a false premise, say so plainly rather than inventing an answer."
-)
+ROOT = Path(__file__).resolve().parent
+PILOT = read('pilot.json')
+GUIDE = PILOT['steer']
+FILES = ('battery.py t1_inputs.py check.py run_battery.py grade_battery.py grade.py '
+         'core.json core_grade.py review.json duel_rules.md selected.py protocol.json '
+         'schedule.json fresh/prompts.json fresh/schedule.json fresh/solution.py '
+         'fresh/grade.py pilot.json pilot_grade.py pilot_keys.py').split()
 
 
-def post(base, model, prompt, max_tokens, api_key=None):
-    body = {
-        "model": model,
-        "messages": [{"role": "system", "content": SYSTEM},
-                     {"role": "user", "content": prompt}],
-        "temperature": TEMP,
-        "top_p": 1.0,
-        "max_tokens": max_tokens,
-        "stream": False,
-    }
-    if SEED is not None:
-        body["seed"] = int(SEED)
-    if os.environ.get("EFFORT"):
-        body["reasoning_effort"] = os.environ["EFFORT"]
-    headers = {"Content-Type": "application/json"}
-    if api_key:
-        headers["Authorization"] = "Bearer " + api_key
-    req = urllib.request.Request(base + "/v1/chat/completions",
-                                 data=json.dumps(body).encode(), headers=headers)
-    with urllib.request.urlopen(req, timeout=1800) as r:
-        return json.loads(r.read())
+def digest(obj):
+    data = json.dumps(obj, sort_keys=True, ensure_ascii=False, allow_nan=False,
+                      separators=(',', ':')).encode()
+    return hashlib.sha256(data).hexdigest()
 
 
-def main():
-    label, base, model = sys.argv[1], sys.argv[2], sys.argv[3]
-    max_tokens = int(sys.argv[4]) if len(sys.argv) > 4 else 16000
-    api_key = sys.argv[5] if len(sys.argv) > 5 else None
-    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    run = HERE / "runs" / (label + "-" + stamp)
-    rows = []
-    for item in CASES["items"]:
-        if CASE_FILTER and item["id"] not in CASE_FILTER:
-            continue
-        d = run / item["id"]
-        d.mkdir(parents=True, exist_ok=True)
-        (d / "prompt.txt").write_text(item["prompt"])
-        t0 = time.time()
-        try:
-            resp = post(base, model, item["prompt"], int(item.get("max_tokens", max_tokens)), api_key)
-            (d / "response.json").write_text(json.dumps(resp, ensure_ascii=False))
-            dt = time.time() - t0
-            u = resp.get("usage", {})
-            fin = resp["choices"][0].get("finish_reason")
-            content = resp["choices"][0]["message"].get("content") or ""
-            row = {"case_id": item["id"], "axis": item["axis"], "seconds": round(dt, 1),
-                   "finish": fin, "usage": u, "content_len": len(content)}
-        except Exception as e:
-            (d / "error.txt").write_text(str(e))
-            dt = time.time() - t0
-            row = {"case_id": item["id"], "axis": item["axis"], "seconds": round(dt, 1),
-                   "error": str(e)[:120]}
-        rows.append(row)
-        print(item["id"], row.get("finish", row.get("error")), str(row["seconds"]) + "s", flush=True)
-    summary = {
-        "label": label, "base": base, "model": model, "max_tokens": max_tokens,
-        "at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "effort": os.environ.get("EFFORT"), "rows": rows,
-    }
-    (run / "summary.json").write_text(json.dumps(summary, indent=1))
-    print("RUN_DIR", run)
+def version():
+    return digest({k: hashlib.sha256((ROOT/k).read_bytes()).hexdigest() for k in FILES})
 
 
-if __name__ == "__main__":
-    main()
+def require(ok, why):
+    if not ok:
+        raise ValueError(why)
+
+
+def unique(pairs):
+    require(len(dict(pairs)) == len(pairs), 'duplicate JSON field')
+    return dict(pairs)
+
+
+def parse(data):
+    return json.loads(data, object_pairs_hook=unique,
+                      parse_constant=lambda s: require(False, 'invalid number'))
+
+
+def schedule(mode):
+    if mode == 'pilot':
+        yield 'warm', 0, 600
+        names = list(PILOT['fresh']) + ['queue']
+        orders = ([0,4,8,1,5,9,2,6,10,3,7,11,12], [10,3,7,11,12,8,1,5,9,2,6,0,4])
+        for rep, order in enumerate(orders):
+            for n in order:
+                for arm in ('AB' if (n+rep)%2 == 0 else 'BA'):
+                    yield names[n]+'-'+str(rep)+arm, 1, 1500
+        return
+    require(mode in ('t0', 't1'), 'bad session')
+    sizes = dict(battery.SUITES, fresh=7)
+    if mode == 't1':
+        sizes['selected'] = t1_inputs.COUNT
+    for s, size in sizes.items():
+        for i in range(size):
+            timeout = 600 if s in ('desk','recover','speed') else 1500
+            yield s, i, t1_inputs.timeout(s, i) if s == 'selected' else timeout
+
+
+def request(mode, guided, model, s, i, prior):
+    b: dict
+    temp = int(mode == 't1')
+    if mode == 'pilot':
+        require(not guided, 'pilot already includes both arms')
+        b = dict(copy.deepcopy(PILOT['diagnostic' if i else 'warm']), model=model)
+        if i:
+            name, tag = s.rsplit('-', 1)
+            n = (list(PILOT['fresh'])+['queue']).index(name)
+            b['seed'] = 18120000 + n + 100*int(tag[0])
+            if name != 'queue':
+                b['messages'] = [dict(role='system', content=PILOT['system']),
+                                 dict(role='user', content=PILOT['fresh'][name])]
+            guided = tag[1] == 'B'
+    elif s == 'fresh':
+        b = (fresh_body(temp*6+i-1, model) if i else
+             dict(parse(battery.body('hard', 0, model, [])), temperature=temp, seed=15160900+temp))
+    elif temp and s not in ('hard','desk'):
+        b = parse(t1_inputs.sample(s, i, model, prior))
+    else:
+        b = dict(parse(battery.body(s, i, model, prior)), temperature=temp)
+    if guided and i:
+        m = b['messages'][0]
+        require(m['role']=='system' and GUIDE not in m['content'], 'system drift')
+        m['content'] += '\n\n' + GUIDE
+    return b
+
+
+def call(port, timeout, b):
+    body = json.dumps(b, ensure_ascii=False, separators=(',', ':')).encode()
+    conn = http.client.HTTPConnection('127.0.0.1', port, timeout=timeout)
+    try:
+        start = time.monotonic()
+        conn.request('POST', '/v1/chat/completions', body, {'Content-Type':'application/json'})
+        resp = conn.getresponse()
+        require(resp.status == 200, 'HTTP status '+str(resp.status))
+        raw = resp.read(16777217)
+        seconds = time.monotonic() - start
+        require(seconds <= timeout and len(raw) <= 16777216, 'response limit exceeded')
+    finally:
+        conn.close()
+    obj = parse(raw)
+    require(len(obj['choices']) == 1 and not obj.get('error'), 'invalid completion')
+    if 'model' in obj:
+        require(obj['model'] == b['model'], 'server returned different model ID')
+    c = obj['choices'][0]
+    msg, finish = c['message'], c['finish_reason']
+    require(finish in ('stop','length') and msg.get('role') == 'assistant' and
+            not msg.get('tool_calls') and not msg.get('function_call'), 'unexpected finish or action')
+    text = '' if finish == 'length' else msg['content']
+    require(isinstance(text, str) and '<think>' not in text and '</think>' not in text,
+            'server must separate reasoning from visible answers')
+    usage, timing = obj.get('usage') or {}, obj.get('timings') or {}
+    cached = (usage.get('prompt_tokens_details') or {}).get('cached_tokens')
+    native = timing.get('cached_n')
+    require(cached in (0,None) and native in (0,None), 'cache hit; stop and investigate')
+    tps = timing.get('predicted_per_second')
+    require(tps is None or type(tps) in (int,float) and math.isfinite(tps) and tps>=0, 'bad timing')
+    counts = dict(prompt=usage.get('prompt_tokens'), completion=usage.get('completion_tokens'),
+                  reasoning=(usage.get('completion_tokens_details') or {}).get('reasoning_tokens'))
+    require(all(v is None or type(v) is int and v>=0 for v in counts.values()), 'invalid usage')
+    return dict(visible=text, finish=finish, seconds=seconds, tps=tps,
+                cached=cached if cached is not None else native, **counts)
+
+
+def warm_ok(row):
+    # Local admission check only. Neither the key nor grading data enter a request.
+    from core_grade import grade
+    return grade(read('core.json')['items'][1], row['visible'], row['finish'])['score'] == 1
+
+
+def collect(mode, guided, model, label, port, out):
+    require(__debug__ and model.strip() and label.strip() and 0 < port < 65536, 'invalid options')
+    require(not (guided and mode=='pilot'), 'pilot includes guidance comparison')
+    meta = dict(protocol=version(), mode=mode, guided=guided, model=model, label=label)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open('x', encoding='utf8') as f:
+        def save(x):
+            print(json.dumps(x, ensure_ascii=False, allow_nan=False), file=f, flush=True)
+        save(meta)
+        history = {}
+        for j,(s,i,timeout) in enumerate(schedule(mode)):
+            prior = history.setdefault(s, [])
+            b = request(mode, guided, model, s, i, prior)
+            print(j+1, s, i, flush=True)
+            row = dict(suite=s, i=i, request=digest(b), **call(port, timeout, b))
+            save(row)
+            if j == 0:
+                require(warm_ok(row), 'first warmup failed; retain as failed admission')
+            prior.append(row['visible'])
+        save({'complete': True})
+
+
+if __name__ == '__main__':
+    os.umask(0o077)
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('session', choices=['t0','t1','pilot'])
+    cli.add_argument('--guided', action='store_true')
+    cli.add_argument('--model', required=True)
+    cli.add_argument('--label', required=True, help='same configuration name for t0 and t1')
+    cli.add_argument('--port', required=True, type=int)
+    cli.add_argument('--out', required=True, type=Path)
+    a = cli.parse_args()
+    collect(a.session, a.guided, a.model, a.label, a.port, a.out)

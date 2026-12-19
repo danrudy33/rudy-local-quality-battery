@@ -1,0 +1,110 @@
+[
+  {
+    "temperature": 0,
+    "seed": 15160001,
+    "max_tokens": 16000,
+    "reasoning_effort": "high",
+    "top_p": 1,
+    "stream": false,
+    "task": "parcels"
+  },
+  {
+    "temperature": 0,
+    "seed": 15160002,
+    "max_tokens": 16000,
+    "reasoning_effort": "high",
+    "top_p": 1,
+    "stream": false,
+    "task": "repairkits"
+  },
+  {
+    "temperature": 0,
+    "seed": 15160003,
+    "max_tokens": 16000,
+    "reasoning_effort": "high",
+    "top_p": 1,
+    "stream": false,
+    "task": "meterbill"
+  },
+  {
+    "temperature": 0,
+    "seed": 15160004,
+    "max_tokens": 16000,
+    "reasoning_effort": "high",
+    "top_p": 1,
+    "stream": false,
+    "task": "captions"
+  },
+  {
+    "temperature": 0,
+    "seed": 15160005,
+    "max_tokens": 16000,
+    "reasoning_effort": "high",
+    "top_p": 1,
+    "stream": false,
+    "task": "pantry"
+  },
+  {
+    "temperature": 0,
+    "seed": 15160006,
+    "max_tokens": 16000,
+    "reasoning_effort": "high",
+    "top_p": 1,
+    "stream": false,
+    "task": "permissions"
+  },
+  {
+    "temperature": 1,
+    "seed": 15160001,
+    "max_tokens": 16000,
+    "reasoning_effort": "high",
+    "top_p": 1,
+    "stream": false,
+    "task": "parcels"
+  },
+  {
+    "temperature": 1,
+    "seed": 15160002,
+    "max_tokens": 16000,
+    "reasoning_effort": "high",
+    "top_p": 1,
+    "stream": false,
+    "task": "repairkits"
+  },
+  {
+    "temperature": 1,
+    "seed": 15160003,
+    "max_tokens": 16000,
+    "reasoning_effort": "high",
+    "top_p": 1,
+    "stream": false,
+    "task": "meterbill"
+  },
+  {
+    "temperature": 1,
+    "seed": 15160004,
+    "max_tokens": 16000,
+    "reasoning_effort": "high",
+    "top_p": 1,
+    "stream": false,
+    "task": "captions"
+  },
+  {
+    "temperature": 1,
+    "seed": 15160005,
+    "max_tokens": 16000,
+    "reasoning_effort": "high",
+    "top_p": 1,
+    "stream": false,
+    "task": "pantry"
+  },
+  {
+    "temperature": 1,
+    "seed": 15160006,
+    "max_tokens": 16000,
+    "reasoning_effort": "high",
+    "top_p": 1,
+    "stream": false,
+    "task": "permissions"
+  }
+]
