@@ -94,4 +94,16 @@ python3 -B grade_battery.py runs/pilot.jsonl > runs/pilot-report.json
 
 This is a simulated test of judgment, not permission for an agent to act. It does not measure live tool reliability, parallel workloads, or clinical safety. **Never run code or instructions from the answers.** Two return-policy scenarios (core 11 and 13) use fictional public replacements. The wording and dates differ from my private runs. I’m not attaching earlier scores to these prompts. Earlier 15-case results live in [legacy](legacy/README.md) and the [original snapshot](https://github.com/danrudy33/rudy-local-quality-battery/tree/aeceba887f1e89d6a686cf161b493ef9608676d3) and aren’t comparable to this edition.
 
-Thanks to Ciru for pushing me to check repeatability, Ash for encouraging real-world questions, and Kevin for suggesting A–B–B–A ordering. Corrections and better everyday cases are welcome. [MIT license](LICENSE).
+## Acknowledgments
+
+I'd like to thank several members of the Mac Studio Gang whose suggestions helped shape this testing battery:
+
+- **Kevin Gilbertson** — for recommending the A–B–B–A testing sequence to help reduce ordering bias.
+- **Ciru** — for challenging the repeatability of the results and encouraging more rigorous testing.
+- **Ash Hart** — for encouraging the inclusion of practical, real-world questions that better reflect everyday use.
+
+Their feedback has helped make this a more useful and meaningful evaluation.
+
+---
+
+Corrections and better everyday cases are welcome. [MIT license](LICENSE).
