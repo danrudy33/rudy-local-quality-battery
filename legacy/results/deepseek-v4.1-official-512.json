@@ -1,5 +1,5 @@
 {
- "run": "/Users/rudybot/Knowledge-System/dan/library/projects/local-llm-project/comparison/battery-v2/runs/ds41-official-tensorfold-20261211-163225",
+ "run": "ds41-official-tensorfold-20261211-163225",
  "overall": 0.84,
  "axis_scores": {
   "finance": 0.75,

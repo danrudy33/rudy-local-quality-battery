@@ -1,5 +1,5 @@
 {
- "run": "/Users/rudybot/Knowledge-System/dan/library/projects/local-llm-project/comparison/battery-v2/runs/deepseek-v41-q2-dwarfstar-20261210-184700",
+ "run": "deepseek-v41-q2-dwarfstar-20261210-184700",
  "overall": 0.86,
  "axis_scores": {
   "finance": 0.65,
